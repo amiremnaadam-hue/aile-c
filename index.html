@@ -1407,7 +1407,8 @@ function updScare(dt){
 function endScare(){SC.on=false;JS.style.display='none';JS.style.filter='';jsFr=-1}
 function updDying(dt){
   S.dieT+=dt;const k=S.dieT;const ca=Math.cos(P.a),sa=Math.sin(P.a);const d=lerp(.9,.4,Math.min(1,k/.12));
-  const DM=MP.inGame?DY:M;DM.x=P.x+ca*d;DM.y=P.y+sa*d;DM.fr=1; // in a shared game the real creature keeps hunting the othersshake=k<1.2?9:3;flashK=rnd()<.25?0:1.2;redA=.35;fear=1;
+  const DM=MP.inGame?DY:M;DM.x=P.x+ca*d;DM.y=P.y+sa*d;DM.fr=1; // in a shared game the real creature keeps hunting the others
+  shake=k<1.2?9:3;flashK=rnd()<.25?0:1.2;redA=.35;fear=1;
   P.pitch=lerp(P.pitch,(.84-P.z)*F/d,Math.min(1,dt*14));
   if(k>.1){JS.style.display='block';JS.style.opacity=1;const fr=((k*14)|0)%2;if(fr!==jsFr){jsFr=fr;jsx.drawImage(SP.face[fr],0,0)}
     const sc=lerp(.5,1.32,Math.min(1,(k-.1)/.16))+Math.sin(k*45)*.035;
