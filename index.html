@@ -72,6 +72,23 @@ h1{font-size:clamp(70px,15vw,190px);margin:0;letter-spacing:.2em;text-indent:.2e
 #dead p,#win p{font-size:21px;line-height:1.5;color:#b0a692;max-width:560px}
 .close{display:block;margin-top:18px;text-align:center;font:13px 'Special Elite',monospace;color:#b8ad96;letter-spacing:.05em}
 #touch{display:none;margin-top:18px;color:#c9bfa8;font:14px/1.7 'Special Elite',monospace;max-width:560px}
+/* account screen */
+#acct{z-index:12;background:radial-gradient(ellipse at 50% 40%,rgba(22,5,5,.97),#000 75%);overflow:auto}
+.h1s{font-size:clamp(48px,9vw,110px)}
+.tabs{display:flex;gap:6px;margin:26px 0 8px}
+.tabs button{background:none;border:none;border-bottom:2px solid transparent;color:#857d6e;font:16px 'IM Fell English SC',Georgia,serif;letter-spacing:.12em;padding:8px 14px;cursor:pointer}
+.tabs button.on{color:#e3d4b8;border-bottom-color:#a01414}
+#acctForm{display:flex;flex-direction:column;align-items:center}
+#acct input{display:block;width:min(320px,80vw);margin:8px 0;padding:12px 14px;background:rgba(0,0,0,.65);border:1px solid #5a2a22;color:#e3d8c0;font:16px 'Special Elite',monospace;outline:none;border-radius:2px;user-select:text;-webkit-user-select:text;cursor:text}
+#acct input:focus{border-color:#b02525;box-shadow:0 0 14px rgba(170,20,20,.35)}
+#acct .btn{margin-top:18px}
+#aErr{min-height:22px;margin-top:14px;font:14px 'Special Elite',monospace;color:#e04a3a;max-width:90vw}
+#aErr.ok{color:#9d9483}
+#aOff{display:none;flex-direction:column;align-items:center}#aOff.on{display:flex}#aOff .btn{margin-top:10px}
+.lnk{background:none;border:none;color:#9a9180;font:13px 'Special Elite',monospace;text-decoration:underline;margin-top:14px;cursor:pointer}
+#who{margin-top:14px;font:13px 'Special Elite',monospace;color:#9a9180}#who b{color:#d3c9b2;font-weight:normal}
+#acct,#acct *{cursor:auto}#acct .btn,#acct button{cursor:pointer}
+@media (max-height:480px){.h1s{font-size:40px}.tabs{margin-top:10px}#acct input{margin:5px 0;padding:9px 12px}#acct .btn{margin-top:10px;padding:10px 30px}#acct .hint{margin-top:10px}}
 /* touch controls (phones, tablets) */
 .m-touch{display:none}body.touch .m-touch{display:inline}body.touch .m-desk{display:none}
 body.touch #touch{display:block}body.touch .keys{display:none}
@@ -130,7 +147,20 @@ h1{white-space:nowrap}
     <div><b>F</b> lampe torche</div><div><b>E</b> interagir · lire</div>
   </div>
   <div class="hint">Casque fortement recommandé.<span class="m-desk"> Clavier et souris requis.</span></div>
+  <div id="who"></div>
   <div id="touch">Joystick à gauche pour marcher · glisse à droite pour regarder<br>Boutons : lampe, agir, s'accroupir, courir · joue à l'horizontale</div>
+</section>
+<section id="acct" class="screen">
+  <h1 class="h1s">AILE C</h1>
+  <div class="tabs"><button type="button" id="tabUp" class="on">Créer un compte</button><button type="button" id="tabIn">Se connecter</button></div>
+  <form id="acctForm" autocomplete="on">
+    <input id="aName" name="username" placeholder="Pseudo" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
+    <input id="aPw" name="password" type="password" placeholder="Mot de passe" autocomplete="new-password">
+    <button class="btn" id="aGo" type="submit">Créer mon compte</button>
+  </form>
+  <div id="aErr" role="alert"></div>
+  <div class="hint">Pseudo : 3 à 16 caractères (lettres, chiffres, _) · Mot de passe : 6 caractères minimum</div>
+  <div id="aOff"><button class="btn" id="aRetry" type="button">Réessayer</button><button class="lnk" id="aGuest" type="button">Jouer sans compte</button></div>
 </section>
 <div id="tc"><div class="tz" id="tcL"></div><div class="tz" id="tcR"></div><div id="stick"><i></i></div>
   <button class="tb" id="tpause" type="button" aria-label="Pause">II</button>
@@ -754,7 +784,8 @@ document.addEventListener('pointerlockerror',lockFailed);
 function pause(on){if(S.state!=='play')return;S.paused=on;if(on)tcClear();if(on&&SC.on){endScare();SC.cool=30}show('pause',on);document.body.classList.toggle('playing',!on);
   if(on&&window.speechSynthesis)speechSynthesis.cancel();if(AC){on?AC.suspend():AC.resume()}if(!on)lock()}
 /* right click and other buttons do nothing, anywhere */
-['contextmenu','auxclick','dragstart','selectstart'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+const isField=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA');
+['contextmenu','auxclick','dragstart','selectstart'].forEach(ev=>document.addEventListener(ev,e=>{if(!isField(e.target))e.preventDefault()}));
 addEventListener('mousedown',e=>{if(e.button!==0){e.preventDefault();e.stopPropagation();return}
   if(e.target===view&&S.state==='play'&&!S.paused&&!S.locked&&!S.noLock)lock()},true);
 /* free mouse look: works with pointer lock, and without it (cursor hidden, screen edges keep turning) */
@@ -763,6 +794,7 @@ addEventListener('mousemove',e=>{if(TOUCH){mouseX=-1;return}mouseX=e.clientX/inn
   const mx=e.movementX||0,my=e.movementY||0;if(Math.abs(mx)>300||Math.abs(my)>300)return;lookX+=mx;lookY+=my});
 document.addEventListener('mouseleave',()=>{mouseX=-1});
 addEventListener('keydown',e=>{
+  if(isField(e.target))return;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.repeat){keys[e.code]=true;return}keys[e.code]=true;
   if(S.state!=='play')return;
@@ -808,6 +840,52 @@ $('note').addEventListener('click',()=>closeNote());
 $('play').addEventListener('click',()=>{initAudio();goFull();lock();startIntro()});
 $('pause').addEventListener('click',()=>pause(false));
 $('retry').addEventListener('click',restart);$('again').addEventListener('click',restart);
+/* ================= ACCOUNTS (Firebase Auth) =================
+   Pseudo + password. Firebase stores and checks the password; the game never keeps it.
+   The pseudo becomes a private e-mail address so each pseudo can exist only once. */
+// public web config of the Firebase project "aile-c" (identifies the project; not a secret)
+const FB_CONFIG={apiKey:'AIzaSyCVqBEAqUvw4S6hTl-_aJL25dJpr6aPB2Q',authDomain:'aile-c.firebaseapp.com',projectId:'aile-c',storageBucket:'aile-c.firebasestorage.app',messagingSenderId:'900681825072',appId:'1:900681825072:web:73cf93a299103ec96526f5'};
+const FB_V='10.12.2',FB_CDN=`https://www.gstatic.com/firebasejs/${FB_V}/`;
+const ACC={fb:null,auth:null,user:null,mode:'up',busy:false,guest:false};
+const validPseudo=s=>!/^[A-Za-z0-9_]{3,16}$/.test(s)?'Pseudo : 3 à 16 caractères, seulement lettres, chiffres et _':null;
+const pseudoEmail=s=>s.toLowerCase()+'@joueurs.aile-c.game';
+function authErrorFr(code){return({
+  'auth/email-already-in-use':'Ce pseudo est déjà pris.',
+  'auth/invalid-credential':'Pseudo ou mot de passe incorrect.','auth/wrong-password':'Pseudo ou mot de passe incorrect.','auth/user-not-found':'Pseudo ou mot de passe incorrect.','auth/invalid-login-credentials':'Pseudo ou mot de passe incorrect.',
+  'auth/weak-password':'Mot de passe trop court (6 caractères minimum).',
+  'auth/too-many-requests':'Trop d\'essais. Réessaie dans un moment.',
+  'auth/network-request-failed':'Connexion impossible.'})[code]||'Erreur : réessaie.'}
+function acctMsg(t,ok){const e=$('aErr');e.textContent=t;e.className=ok?'ok':''}
+function acctMode(m){ACC.mode=m;$('tabUp').classList.toggle('on',m==='up');$('tabIn').classList.toggle('on',m==='in');
+  $('aGo').textContent=m==='up'?'Créer mon compte':'Se connecter';$('aPw').autocomplete=m==='up'?'new-password':'current-password';acctMsg('')}
+function showWho(){const w=$('who');w.textContent='';if(!ACC.user)return;w.append('Connecté : ');const b=document.createElement('b');b.textContent=ACC.user.displayName||'…';w.append(b,' · ');
+  const o=document.createElement('button');o.className='lnk';o.type='button';o.textContent='Se déconnecter';o.style.marginTop='0';o.onclick=()=>{ACC.fb.signOut(ACC.auth)};w.append(o)}
+async function acctLoad(){
+  $('aOff').classList.remove('on');acctMsg('Connexion…',true);
+  try{
+    if(!FB_CONFIG)throw new Error('config');
+    if(!ACC.fb){const[app,au]=await Promise.all([import(FB_CDN+'firebase-app.js'),import(FB_CDN+'firebase-auth.js')]);
+      const a=app.initializeApp(FB_CONFIG);ACC.fb=au;ACC.auth=au.getAuth(a);ACC.auth.languageCode='fr';
+      au.onAuthStateChanged(ACC.auth,u=>{ACC.user=u;showWho();show('acct',!u&&!ACC.guest);if(!u)acctMsg('')})}
+    else acctMsg('');
+  }catch(e){acctMsg('Connexion impossible.');$('aOff').classList.add('on')}
+}
+async function acctSubmit(ev){ev.preventDefault();if(ACC.busy)return;
+  if(!ACC.fb){acctLoad();return}
+  const name=$('aName').value.trim(),pw=$('aPw').value;
+  const bad=validPseudo(name);if(bad){acctMsg(bad);$('aName').focus();return}
+  if(pw.length<6){acctMsg('Mot de passe trop court (6 caractères minimum).');$('aPw').focus();return}
+  ACC.busy=true;$('aGo').disabled=true;acctMsg(ACC.mode==='up'?'Création du compte…':'Connexion…',true);
+  try{const au=ACC.fb;
+    if(ACC.mode==='up'){const c=await au.createUserWithEmailAndPassword(ACC.auth,pseudoEmail(name),pw);await au.updateProfile(c.user,{displayName:name});ACC.user=c.user;showWho()}
+    else await au.signInWithEmailAndPassword(ACC.auth,pseudoEmail(name),pw);
+    $('aPw').value='';acctMsg('');
+  }catch(e){acctMsg(authErrorFr(e&&e.code))}
+  ACC.busy=false;$('aGo').disabled=false}
+$('acctForm').addEventListener('submit',acctSubmit);
+$('tabUp').addEventListener('click',()=>acctMode('up'));$('tabIn').addEventListener('click',()=>acctMode('in'));
+$('aRetry').addEventListener('click',acctLoad);
+$('aGuest').addEventListener('click',()=>{ACC.guest=true;show('acct',false)});
 function restart(){show('dead',false);show('win',false);$('white').style.transition='none';$('white').style.opacity=0;$('js').style.display='none';initAudio();if(AC)AC.resume();reset();S.state='play';S.paused=false;document.body.classList.add('playing');$('hud').classList.add('on');lock();msg('Trouve un moyen de sortir.')}
 let introTimers=[];
 function startIntro(){show('title',false);show('intro',true);S.state='intro';const ps=[...document.querySelectorAll('#intro p')];
@@ -1224,6 +1302,7 @@ function boot(){
   // connectivity self-check
   const need=[[3,3],[31-1,2],[7,25],...items.map(i=>[i.x|0,i.y|0])];const bad=need.filter(([x,y])=>!bfs(3,3,x,y));if(bad.length)console.warn('Inaccessible:',bad);
   S.state='title';$('load').remove();requestAnimationFrame(frame);
+  show('acct',true);acctLoad();
 }
 setTimeout(boot,30);})();
 </script>
